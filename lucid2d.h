@@ -9,7 +9,7 @@ namespace lucid2d {
     struct vector4 { float x = 0.f, y = 0.f, z = 0.f, w = 0.f; };
 
     // color structure def (the reason why i used uint8t here is because of amount of byte (its much better in case of cpu rendering.))
-    struct color32 { uint8_t r = 0, g = 0, b = 0, a = 0; }; //i wanted to name "color" but some parts of code will overlaps so i named color32 instead.
+    struct color32 { uint8_t r = 0, g = 0, b = 0, a = 255; }; //i wanted to name "color" but some parts of code will overlaps so i named color32 instead.
 
     //context of requests & commands
     struct drawrect_context { vector4 field; color32 color; float roundness = 0.f; };
