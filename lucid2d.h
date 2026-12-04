@@ -3,6 +3,9 @@
 #include <vector>
 
 namespace lucid2d {
+    //constant variants (user can change the value optionally.)
+    constexpr size_t MAX_COMMAND_QUEUE = 1024;
+
     //basic math structures (vec)
     struct vector2 { float x = 0.f, y = 0.f; };
     struct vector3 { float x = 0.f, y = 0.f, z = 0.f; };
@@ -31,15 +34,16 @@ namespace lucid2d {
         command_context(const drawrect_context& r) : variant(command_variants::rect), rect(r) {}
     };
 
-    struct instance {
+    struct instance_context {
         uint32_t* pixels = nullptr;
         int width = 0;
         int height = 0;
         int stride = 0; //the number of pixels in a line
 
-        std::vector<command_context> command_queue;
+        command_context command_queue[MAX_COMMAND_QUEUE]; //static vector. (instead of std::vector) (following MISRA cpp/Autosar)
+        size_t command_count = 0;
 
-        instance(uint32_t* buffer, int w, int h, int s = 0) : pixels(buffer), width(w), height(h), stride(s > 0 ? s : w) {}
+        instance_context(uint32_t* buffer, int w, int h, int s = 0) : pixels(buffer), width(w), height(h), stride(s > 0 ? s : w) {}
     };
 
     class engine {
