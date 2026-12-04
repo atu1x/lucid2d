@@ -31,6 +31,7 @@ namespace lucid2d {
             //drawtext_context text; //typeshit
         };
 
+        command_context() : variant(command_variants::rect), rect{} {}
         command_context(const drawrect_context& r) : variant(command_variants::rect), rect(r) {}
     };
 
