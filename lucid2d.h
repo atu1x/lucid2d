@@ -88,7 +88,34 @@ namespace lucid2d {
             }
             return nullptr; //if exceeds limit of max amount of instance (MAX_INSTANCES). Big L.
         }
-        static void destroyinstance(/*args*/) {}
-        static void shutdown() {} //optional. internally checks and destroys each instance all at once.
+
+        static void destroyinstance(instance_context* instance) {
+            if (instance == nullptr) return; //base guard
+
+            //i have no clue how to destroy da instance i used to use std::vector but following to MISRA CPP/AUTOSAR,
+            //dynamic obtainment of memory is officially prohibited ngl im cooked. i have to learn:joy:
+
+            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+                if (&lucid2d::database::instances[i].instance == instance && lucid2d::database::instances[i].active) {
+                    lucid2d::database::instances[i].instance.pixels = nullptr;
+                    lucid2d::database::instances[i].instance.command_count = 0;
+                    lucid2d::database::instances[i].active = false;
+                    return;
+                }
+            }
+
+            //alr i asked ai for it. 
+            //so basically its simple. u just need to initialize the status and nullify the "um am i activated?" bool.
+        }
+
+        static void shutdown() {
+            //and like previous func, loop them out and initialize to finish em! (w/out any checks)
+
+            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+                lucid2d::database::instances[i].instance.pixels = nullptr;
+                lucid2d::database::instances[i].instance.command_count = 0;
+                lucid2d::database::instances[i].active = false;
+            }
+        }
     };
 }
