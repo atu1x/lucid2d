@@ -90,18 +90,18 @@ namespace lucid2d {
     }
 
     namespace backend {
-        static void flush(instance_context* inst) {
-            if (!inst || !inst->pixels) return;
+        static void flush(instance_context* instance) {
+            if (!instance || !instance->pixels) return;
 
-            for (size_t i = 0; i < inst->command_count; ++i) {
-                const auto& cmd = inst->command_queue[i];
+            for (size_t i = 0; i < instance->command_count; ++i) {
+                const auto& cmd = instance->command_queue[i];
                 switch (cmd.variant) {
                 case command_variants::rect:
-                    backend::rasterize_rect(inst, cmd.rect);
+                    backend::rasterize_rect(instance, cmd.rect);
                     break;
                 }
             }
-            inst->command_count = 0;
+            instance->command_count = 0;
         }
     }
 
