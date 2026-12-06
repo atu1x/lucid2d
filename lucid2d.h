@@ -59,17 +59,66 @@ namespace lucid2d {
         static instance_slot instances[MAX_INSTANCES];
     }
 
-    namespace utilities {
-        
+    namespace backend {
+        static uint32_t normalize_color(color32 c) {
+            return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | (static_cast<uint32_t>(c.b));
+        }
+
+
+        static void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
+            //clipping (to prevent rendering outside of screen accidentally)
+            int x0 = (int)rect.field.x;
+            int y0 = (int)rect.field.y;
+            int x1 = x0 + (int)rect.field.z;
+            int y1 = y0 + (int)rect.field.w;
+
+            if (x0 < 0) x0 = 0;
+            if (y0 < 0) y0 = 0;
+            if (x1 > instance->width)  x1 = instance->width;
+            if (y1 > instance->height) y1 = instance->height;
+            if (x0 >= x1 || y0 >= y1) return; //base guard (clipping)
+
+            uint32_t color = normalize_color(rect.color); //calculate it outside of loop so its lightweight isnt it? wait its working right?
+
+            for (int y = y0; y < y1; ++y) {
+                uint32_t* line = &instance->pixels[y * instance->stride];
+                for (int x = x0; x < x1; ++x) {
+                    line[x] = color;
+                }
+            }
+        }
     }
 
     namespace backend {
-        
+        static void flush(instance_context* inst) {
+            if (!inst || !inst->pixels) return;
+
+            for (size_t i = 0; i < inst->command_count; ++i) {
+                const auto& cmd = inst->command_queue[i];
+                switch (cmd.variant) {
+                case command_variants::rect:
+                    backend::rasterize_rect(inst, cmd.rect);
+                    break;
+                }
+            }
+            inst->command_count = 0;
+        }
     }
 
     class engine {
     public:
-        static void drawrect(/*args*/) {/*send request 2 database or the instance*/ }
+        static bool drawrect(instance_context* instance, vector4 field, color32 color, float roundness) {
+            if (!instance || instance->command_count >= MAX_COMMAND_QUEUE) return false; //base guard
+
+            drawrect_context argument;
+            argument.field = field;
+            argument.color = color;
+            argument.roundness = 0.f;
+
+            instance->command_queue[instance->command_count] = command_context(argument);
+            instance->command_count++;
+            return true;
+        }
 
         static instance_context* createinstance(uint32_t* buffer, int width, int height, int stride = 0) {
             if (buffer == nullptr || width <= 0 || height <= 0) return nullptr; //exception
