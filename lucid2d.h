@@ -47,6 +47,18 @@ namespace lucid2d {
         instance_context(uint32_t* buffer, int w, int h, int s = 0) : pixels(buffer), width(w), height(h), stride(s > 0 ? s : w) {}
     };
 
+    namespace database {
+        
+    }
+
+    namespace utilities {
+        
+    }
+
+    namespace backend {
+        
+    }
+
     class engine {
     public:
         static void drawrect(/*args*/) {/*send request 2 database or the instance*/ }
