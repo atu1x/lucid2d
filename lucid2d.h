@@ -5,6 +5,7 @@
 namespace lucid2d {
     //constant variants (user can change the value optionally.)
     constexpr size_t MAX_COMMAND_QUEUE = 1024;
+    constexpr uint8_t MAX_INSTANCES = 4;
 
     //basic math structures (vec)
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -47,8 +48,15 @@ namespace lucid2d {
         instance_context(uint32_t* buffer, int w, int h, int s = 0) : pixels(buffer), width(w), height(h), stride(s > 0 ? s : w) {}
     };
 
+    struct instance_slot {
+        instance_context instance;
+        bool active = false;
+
+        instance_slot() : instance(nullptr, 0, 0, 0), active(false) {}
+    };
+
     namespace database {
-        
+        static instance_slot instances[MAX_INSTANCES];
     }
 
     namespace utilities {
@@ -63,7 +71,23 @@ namespace lucid2d {
     public:
         static void drawrect(/*args*/) {/*send request 2 database or the instance*/ }
 
-        static void createinstance(/*args*/) {}
+        static instance_context* createinstance(uint32_t* buffer, int width, int height, int stride = 0) {
+            if (buffer == nullptr || width <= 0 || height <= 0) return nullptr; //exception
+
+            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+                if (!lucid2d::database::instances[i].active) {
+                    lucid2d::database::instances[i].active = true;
+                    lucid2d::database::instances[i].instance.pixels = buffer;
+                    lucid2d::database::instances[i].instance.width = width;
+                    lucid2d::database::instances[i].instance.height = height;
+                    lucid2d::database::instances[i].instance.stride = (stride > 0) ? stride : width;
+                    lucid2d::database::instances[i].instance.command_count = 0;
+
+                    return &lucid2d::database::instances[i].instance;
+                }
+            }
+            return nullptr; //if exceeds limit of max amount of instance (MAX_INSTANCES). Big L.
+        }
         static void destroyinstance(/*args*/) {}
         static void shutdown() {} //optional. internally checks and destroys each instance all at once.
     };
