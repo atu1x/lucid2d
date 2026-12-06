@@ -4,7 +4,7 @@
 
 namespace lucid2d {
     //constant variants (user can change the value optionally.)
-    constexpr size_t MAX_COMMAND_QUEUE = 1024;
+    constexpr size_t MAX_COMMAND_QUEUE = 128;
     constexpr uint8_t MAX_INSTANCES = 4;
 
     //basic math structures (vec)
