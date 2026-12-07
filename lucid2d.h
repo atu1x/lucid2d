@@ -89,10 +89,10 @@ namespace lucid2d {
     namespace backend {
         static void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
             //clipping (to prevent rendering outside of screen accidentally)
-            int x0 = (int)rect.field.x;
-            int y0 = (int)rect.field.y;
-            int x1 = x0 + (int)rect.field.z;
-            int y1 = y0 + (int)rect.field.w;
+            int x0 = static_cast<int>(rect.field.x);
+            int y0 = static_cast<int>(rect.field.y);
+            int x1 = x0 + static_cast<int>(rect.field.z);
+            int y1 = y0 + static_cast<int>(rect.field.w);
 
             if (x0 < 0) x0 = 0;
             if (y0 < 0) y0 = 0;
