@@ -59,12 +59,34 @@ namespace lucid2d {
         static instance_slot instances[MAX_INSTANCES];
     }
 
-    namespace backend {
+    namespace utilities {
         static uint32_t normalize_color(color32 c) {
             return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | (static_cast<uint32_t>(c.b));
         }
 
+        inline uint32_t blend_pixel(uint32_t src_rgb, uint32_t alpha, uint32_t dst) noexcept {
+            if (alpha >= 255U) {
+                return 0xFF000000U | (src_rgb & 0x00FFFFFFU);
+            }
+            
+            if (alpha == 0U) {
+                return dst;
+            }
 
+            uint32_t inv_alpha = 255U - alpha;
+            uint32_t src_rb = src_rgb & 0x00FF00FFU;
+            uint32_t src_g = src_rgb & 0x0000FF00U;
+            uint32_t dst_rb = dst & 0x00FF00FFU;
+            uint32_t dst_g = dst & 0x0000FF00U;
+
+            uint32_t rb = ((src_rb * alpha + dst_rb * inv_alpha) >> 8U) & 0x00FF00FFU;
+            uint32_t g = ((src_g * alpha + dst_g * inv_alpha) >> 8U) & 0x0000FF00U;
+
+            return 0xFF000000U | rb | g;
+        }
+    }
+
+    namespace backend {
         static void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
             //clipping (to prevent rendering outside of screen accidentally)
             int x0 = (int)rect.field.x;
@@ -76,9 +98,12 @@ namespace lucid2d {
             if (y0 < 0) y0 = 0;
             if (x1 > instance->width)  x1 = instance->width;
             if (y1 > instance->height) y1 = instance->height;
-            if (x0 >= x1 || y0 >= y1) return; //base guard (clipping)
 
-            uint32_t color = normalize_color(rect.color); //calculate it outside of loop so its lightweight isnt it? wait its working right?
+            if (x0 >= x1 || y0 >= y1) {
+                return; //base guard (clipping)
+            }
+
+            uint32_t color = utilities::normalize_color(rect.color); //calculate it outside of loop so its lightweight isnt it? wait its working right?
 
             for (int y = y0; y < y1; ++y) {
                 uint32_t* line = &instance->pixels[y * instance->stride];
@@ -87,11 +112,28 @@ namespace lucid2d {
                 }
             }
         }
-    }
 
-    namespace backend {
+        inline bool resize_buffer(instance_context& instance, uint32_t* new_pixels, int32_t new_width, int32_t new_height, int32_t new_stride = 0) {
+            if (new_pixels == nullptr || new_width <= 0 || new_height <= 0) {
+                return false;
+            }
+
+            int32_t real_stride = (new_stride > 0) ? new_stride : new_width;
+
+            if (instance.pixels != new_pixels || instance.width != new_width || instance.height != new_height || instance.stride != real_stride) {
+                instance.pixels = new_pixels;
+                instance.width = new_width;
+                instance.height = new_height;
+                instance.stride = real_stride;
+            }
+
+            return true;
+        }
+
         static void flush(instance_context* instance) {
-            if (!instance || !instance->pixels) return;
+            if (!instance || !instance->pixels) {
+                return;
+            }
 
             for (size_t i = 0; i < instance->command_count; ++i) {
                 const auto& cmd = instance->command_queue[i];
@@ -108,12 +150,14 @@ namespace lucid2d {
     class engine {
     public:
         static bool drawrect(instance_context* instance, vector4 field, color32 color, float roundness) {
-            if (!instance || instance->command_count >= MAX_COMMAND_QUEUE) return false; //base guard
+            if (!instance || instance->command_count >= MAX_COMMAND_QUEUE) {
+                return false; //base guard
+            }
 
             drawrect_context argument;
             argument.field = field;
             argument.color = color;
-            argument.roundness = 0.f;
+            argument.roundness = roundness;
 
             instance->command_queue[instance->command_count] = command_context(argument);
             instance->command_count++;
@@ -121,7 +165,9 @@ namespace lucid2d {
         }
 
         static instance_context* createinstance(uint32_t* buffer, int width, int height, int stride = 0) {
-            if (buffer == nullptr || width <= 0 || height <= 0) return nullptr; //exception
+            if (buffer == nullptr || width <= 0 || height <= 0) {
+                return nullptr; //exception
+            }
 
             for (size_t i = 0; i < MAX_INSTANCES; ++i) {
                 if (!lucid2d::database::instances[i].active) {
@@ -139,7 +185,9 @@ namespace lucid2d {
         }
 
         static void destroyinstance(instance_context* instance) {
-            if (instance == nullptr) return; //base guard
+            if (instance == nullptr) {
+                return; //base guard
+            }
 
             //i have no clue how to destroy da instance i used to use std::vector but following to MISRA CPP/AUTOSAR,
             //dynamic obtainment of memory is officially prohibited ngl im cooked. i have to learn:joy:
@@ -152,6 +200,7 @@ namespace lucid2d {
                     return;
                 }
             }
+
 
             //alr i asked ai for it. 
             //so basically its simple. u just need to initialize the status and nullify the "um am i activated?" bool.
