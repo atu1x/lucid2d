@@ -1,11 +1,11 @@
 #pragma once
 #include <cstdint>
-#include <vector>
+#include <variant>
 
 namespace lucid2d {
     //constant variants (user can change the value optionally.)
-    constexpr size_t MAX_COMMAND_QUEUE = 128;
-    constexpr uint8_t MAX_INSTANCES = 4;
+    constexpr inline size_t MAX_COMMAND_QUEUE = 128;
+    constexpr inline uint8_t MAX_INSTANCES = 4;
 
     //basic math structures (vec)
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -17,24 +17,7 @@ namespace lucid2d {
 
     //context of requests & commands
     struct drawrect_context { vector4 field; color32 color; float roundness = 0.f; };
-
-    //instead of variant because i had to support C++14
-    enum class command_variants : uint8_t {
-        rect
-        //text, gradient rect, gradient text, etc
-    };
-
-    struct command_context {
-        command_variants variant;
-
-        union {
-            drawrect_context rect;
-            //drawtext_context text; //typeshit
-        };
-
-        command_context() : variant(command_variants::rect), rect{} {}
-        command_context(const drawrect_context& r) : variant(command_variants::rect), rect(r) {}
-    };
+    using command_context = std::variant<drawrect_context>;
 
     struct instance_context {
         uint32_t* pixels = nullptr;
@@ -56,22 +39,18 @@ namespace lucid2d {
     };
 
     namespace database {
-        static instance_slot instances[MAX_INSTANCES];
+        inline instance_slot instances[MAX_INSTANCES];
     }
 
     namespace utilities {
-        static uint32_t normalize_color(color32 c) {
+        inline uint32_t normalize_color(color32 c) {
             return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | (static_cast<uint32_t>(c.b));
         }
 
         inline uint32_t blend_pixel(uint32_t src_rgb, uint32_t alpha, uint32_t dst) noexcept {
-            if (alpha >= 255U) {
-                return 0xFF000000U | (src_rgb & 0x00FFFFFFU);
-            }
+            if (alpha >= 255U) return 0xFF000000U | (src_rgb & 0x00FFFFFFU);
 
-            if (alpha == 0U) {
-                return dst;
-            }
+            if (alpha == 0U) return dst;
 
             uint32_t inv_alpha = 255U - alpha;
             uint32_t src_rb = src_rgb & 0x00FF00FFU;
@@ -87,7 +66,7 @@ namespace lucid2d {
     }
 
     namespace backend {
-        static void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
+        inline void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
             //clipping (to prevent rendering outside of screen accidentally)
             int x0 = static_cast<int>(rect.field.x);
             int y0 = static_cast<int>(rect.field.y);
@@ -114,9 +93,7 @@ namespace lucid2d {
         }
 
         inline bool resize_buffer(instance_context& instance, uint32_t* new_pixels, int32_t new_width, int32_t new_height, int32_t new_stride = 0) {
-            if (new_pixels == nullptr || new_width <= 0 || new_height <= 0) {
-                return false;
-            }
+            if (new_pixels == nullptr || new_width <= 0 || new_height <= 0) return false;
 
             int32_t real_stride = (new_stride > 0) ? new_stride : new_width;
 
@@ -130,18 +107,16 @@ namespace lucid2d {
             return true;
         }
 
-        static void flush(instance_context* instance) {
-            if (!instance || !instance->pixels) {
-                return;
-            }
+        inline void flush(instance_context* instance) {
+            if (!instance || !instance->pixels) return;
 
             for (size_t i = 0; i < instance->command_count; ++i) {
-                const auto& cmd = instance->command_queue[i];
-                switch (cmd.variant) {
-                case command_variants::rect:
-                    backend::rasterize_rect(instance, cmd.rect);
-                    break;
+                if (const auto* r = std::get_if<drawrect_context>(&instance->command_queue[i])) {
+                    backend::rasterize_rect(instance, *r);
                 }
+                /*else if (const auto* t = std::get_if<drawtext_context>(&instance->command_queue[i])) {
+                    backend::rasterize_text(instance, *t);
+                }*/
             }
             instance->command_count = 0;
         }
@@ -150,9 +125,7 @@ namespace lucid2d {
     class engine {
     public:
         static bool drawrect(instance_context* instance, vector4 field, color32 color, float roundness) {
-            if (!instance || instance->command_count >= MAX_COMMAND_QUEUE) {
-                return false; //base guard
-            }
+            if (!instance || instance->command_count >= MAX_COMMAND_QUEUE) return false; //base guard
 
             drawrect_context argument;
             argument.field = field;
@@ -165,9 +138,7 @@ namespace lucid2d {
         }
 
         static instance_context* createinstance(uint32_t* buffer, int width, int height, int stride = 0) {
-            if (buffer == nullptr || width <= 0 || height <= 0) {
-                return nullptr; //exception
-            }
+            if (buffer == nullptr || width <= 0 || height <= 0) return nullptr; //exception
 
             for (size_t i = 0; i < MAX_INSTANCES; ++i) {
                 if (!lucid2d::database::instances[i].active) {
@@ -185,9 +156,7 @@ namespace lucid2d {
         }
 
         static void destroyinstance(instance_context* instance) {
-            if (instance == nullptr) {
-                return; //base guard
-            }
+            if (instance == nullptr) return; //base guard
 
             //i have no clue how to destroy da instance i used to use std::vector but following to MISRA CPP/AUTOSAR,
             //dynamic obtainment of memory is officially prohibited ngl im cooked. i have to learn:joy:
