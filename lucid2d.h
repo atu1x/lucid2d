@@ -1,11 +1,11 @@
 #pragma once
 #include <cstdint>
-#include <vector>
+#include <cstddef>
 
 namespace lucid2d {
     //constant variants (user can change the value optionally.)
-    constexpr size_t MAX_COMMAND_QUEUE = 128;
-    constexpr uint8_t MAX_INSTANCES = 4;
+    constexpr std::size_t MAX_COMMAND_QUEUE = 128;
+    constexpr std::uint8_t MAX_INSTANCES = 4;
 
     //basic math structures (vec)
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -13,13 +13,13 @@ namespace lucid2d {
     struct vector4 { float x = 0.f, y = 0.f, z = 0.f, w = 0.f; };
 
     // color structure def (the reason why i used uint8t here is because of amount of byte (its much better in case of cpu rendering.))
-    struct color32 { uint8_t r = 0, g = 0, b = 0, a = 255; }; //i wanted to name "color" but some parts of code will overlaps so i named color32 instead.
+    struct color32 { std::uint8_t r = 0, g = 0, b = 0, a = 255; }; //i wanted to name "color" but some parts of code will overlaps so i named color32 instead.
 
     //context of requests & commands
     struct drawrect_context { vector4 field; color32 color; float roundness = 0.f; };
 
     //instead of variant because i had to support C++14
-    enum class command_variants : uint8_t {
+    enum class command_variants : std::uint8_t {
         rect
         //text, gradient rect, gradient text, etc
     };
@@ -43,7 +43,7 @@ namespace lucid2d {
         int stride = 0; //the number of pixels in a line
 
         command_context command_queue[MAX_COMMAND_QUEUE]; //static vector. (instead of std::vector) (following MISRA cpp/Autosar)
-        size_t command_count = 0;
+        std::size_t command_count = 0;
 
         instance_context(uint32_t* buffer, int w, int h, int s = 0) : pixels(buffer), width(w), height(h), stride(s > 0 ? s : w) {}
     };
@@ -89,6 +89,8 @@ namespace lucid2d {
     namespace backend {
         static void rasterize_rect(instance_context* instance, const drawrect_context& rect) {
             //clipping (to prevent rendering outside of screen accidentally)
+
+            //according to the checker, these cast proccess need to squeeze clamp in. (later)
             int x0 = static_cast<int>(rect.field.x);
             int y0 = static_cast<int>(rect.field.y);
             int x1 = x0 + static_cast<int>(rect.field.z);
@@ -135,7 +137,7 @@ namespace lucid2d {
                 return;
             }
 
-            for (size_t i = 0; i < instance->command_count; ++i) {
+            for (std::size_t i = 0; i < instance->command_count; ++i) {
                 const auto& cmd = instance->command_queue[i];
                 switch (cmd.variant) {
                 case command_variants::rect:
@@ -169,7 +171,7 @@ namespace lucid2d {
                 return nullptr; //exception
             }
 
-            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+            for (std::size_t i = 0; i < MAX_INSTANCES; ++i) {
                 if (!lucid2d::database::instances[i].active) {
                     lucid2d::database::instances[i].active = true;
                     lucid2d::database::instances[i].instance.pixels = buffer;
@@ -192,7 +194,7 @@ namespace lucid2d {
             //i have no clue how to destroy da instance i used to use std::vector but following to MISRA CPP/AUTOSAR,
             //dynamic obtainment of memory is officially prohibited ngl im cooked. i have to learn:joy:
 
-            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+            for (std::size_t i = 0; i < MAX_INSTANCES; ++i) {
                 if (&lucid2d::database::instances[i].instance == instance && lucid2d::database::instances[i].active) {
                     lucid2d::database::instances[i].instance.pixels = nullptr;
                     lucid2d::database::instances[i].instance.command_count = 0;
@@ -201,7 +203,6 @@ namespace lucid2d {
                 }
             }
 
-
             //alr i asked ai for it. 
             //so basically its simple. u just need to initialize the status and nullify the "um am i activated?" bool.
         }
@@ -209,7 +210,7 @@ namespace lucid2d {
         static void shutdown() {
             //and like previous func, loop them out and initialize to finish em! (w/out any checks)
 
-            for (size_t i = 0; i < MAX_INSTANCES; ++i) {
+            for (std::size_t i = 0; i < MAX_INSTANCES; ++i) {
                 lucid2d::database::instances[i].instance.pixels = nullptr;
                 lucid2d::database::instances[i].instance.command_count = 0;
                 lucid2d::database::instances[i].active = false;
