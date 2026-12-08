@@ -49,7 +49,6 @@ namespace lucid2d {
 
         inline uint32_t blend_pixel(uint32_t src_rgb, uint32_t alpha, uint32_t dst) noexcept {
             if (alpha >= 255U) return 0xFF000000U | (src_rgb & 0x00FFFFFFU);
-
             if (alpha == 0U) return dst;
 
             uint32_t inv_alpha = 255U - alpha;
@@ -78,9 +77,7 @@ namespace lucid2d {
             if (x1 > instance->width)  x1 = instance->width;
             if (y1 > instance->height) y1 = instance->height;
 
-            if (x0 >= x1 || y0 >= y1) {
-                return; //base guard (clipping)
-            }
+            if (x0 >= x1 || y0 >= y1) return; //base guard (clipping)
 
             uint32_t color = utilities::normalize_color(rect.color); //calculate it outside of loop so its lightweight isnt it? wait its working right?
 
