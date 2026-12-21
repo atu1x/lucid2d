@@ -24,7 +24,10 @@ namespace lucid {
 
     struct instance_context {
         frame_buffer_context frame_buffer;
+
         std::vector<command_context> command_queue;
+
+        bool in_frame;
     };
 
     namespace database {
@@ -36,6 +39,14 @@ namespace lucid {
         //0xAARRGGBB (for backend performance-acceleration)
         constexpr inline uint32_t normalize_color_format(color32 color) noexcept {
             return (static_cast<uint32_t>(color.a) << 24) | (static_cast<uint32_t>(color.r) << 16) | (static_cast<uint32_t>(color.g) << 8) | (static_cast<uint32_t>(color.b));
+        }
+
+        constexpr inline bool is_frame_valid(instance_context& instance) noexcept {
+            return
+                (instance.frame_buffer.pixels != nullptr) &&
+                (instance.frame_buffer.width > 0) &&
+                (instance.frame_buffer.height > 0) &&
+                (instance.frame_buffer.stride >= instance.frame_buffer.width);
         }
     }
 
@@ -58,11 +69,19 @@ namespace lucid {
             return instance;
         }
 
-        static void begin_frame() {}
+        static bool begin_frame(const std::shared_ptr<instance_context>& instance) {
+            if (instance->in_frame) return false;
+            return true;
+        }
 
-        static void resize_buffer(/*arg*/) {}
+        static bool resize_buffer(const std::shared_ptr<instance_context>& instance, uint32_t* new_pixels, int new_width, int new_height, int new_stride) {
+            return true;
+        }
 
-        static void end_frame() {}
+        static bool end_frame(const std::shared_ptr<instance_context>& instance) {
+            if (!instance->in_frame) return false;
+            return true;
+        }
 
         static bool destroy_instance(const std::shared_ptr<instance_context>& instance) {
             return std::erase(lucid::database::instances, instance) > 0;
