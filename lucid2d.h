@@ -1,5 +1,7 @@
 #pragma once
 #include <cstdint>
+#include <atomic>
+#include <vector>
 
 namespace lucid {
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -8,8 +10,14 @@ namespace lucid {
 
     struct color32 { uint8_t r = 0, g = 0, b = 0, a = 255; };
     
-    struct instance_context {};
+    struct instance_context {
+    };
 
+    namespace database {
+        inline std::atomic<bool> initialized{ false };
+        inline std::vector<instance_context> instances = {};
+    }
+    
     namespace utilities {
         //0xAARRGGBB (for backend performance-acceleration)
         constexpr inline uint32_t normalize_color_format(color32 color) noexcept {
@@ -18,15 +26,29 @@ namespace lucid {
     }
 
     namespace backend {
-        inline bool internal_init() {}
+        inline bool internal_init() {
+            lucid::database::initialized = true;
+        }
     }
 
     class engine {
     public:
-        static instance_context create_instance(/*arg*/) {}
-        static bool destroy_instance(/*arg*/) {}
-        static bool shutdown() {}
+        static instance_context create_instance(/*arg*/) {
+            if (!lucid::database::initialized) lucid::backend::internal_init();
 
-        static bool resize_buffer(/*arg*/) {}
+            instance_context new_instance;
+
+            //internal handling
+
+            return new_instance;
+        }
+        
+        static bool destroy_instance(/*arg*/) {
+        
+        }
+        
+        static bool shutdown() {
+            lucid::database::initialized = false;
+        }
     };
 }
