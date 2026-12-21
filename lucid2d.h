@@ -58,6 +58,12 @@ namespace lucid {
             return instance;
         }
 
+        static void begin_frame() {}
+
+        static void resize_buffer(/*arg*/) {}
+
+        static void end_frame() {}
+
         static bool destroy_instance(const std::shared_ptr<instance_context>& instance) {
             return std::erase(lucid::database::instances, instance) > 0;
         }
@@ -67,5 +73,7 @@ namespace lucid {
             lucid::database::initialized = false;
             return true;
         }
+
+        static void draw_rect(/*arg*/) {}
     };
 }   
