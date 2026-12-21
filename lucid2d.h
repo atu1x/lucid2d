@@ -52,16 +52,20 @@ namespace lucid {
 
             auto new_instance = std::make_shared<instance_context>();
             
-            database::instances.push_back(new_instance);
+            lucid::database::instances.push_back(new_instance);
             return &new_instance;
         }
         
-        static bool destroy_instance(/*arg*/) {
-        
+        static bool destroy_instance(std::shared_ptr<instance_context>* instance) {
+            lucid::database::instances.erase(std::remove(database::instances.begin(), database::instances.end(), *instance), database::instances.end());
         }
         
         static bool shutdown() {
+            for (auto& instance : lucid::database::instances) {
+                lucid::engine::destroy_instance(&instance);
+            }
+
             lucid::database::initialized = false;
         }
     };
-}
+}   
