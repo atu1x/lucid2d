@@ -3,6 +3,7 @@
 #include <atomic>
 #include <vector>
 #include <variant>
+#include <memory>
 
 namespace lucid {
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -23,13 +24,12 @@ namespace lucid {
 
     struct instance_context {
         frame_buffer_context frame_buffer;
-
         std::vector<command_context> command_queue;
     };
 
     namespace database {
         inline std::atomic<bool> initialized{ false };
-        inline std::vector<instance_context> instances = {};
+        inline std::vector<std::shared_ptr<instance_context>> instances = {};
     }
     
     namespace utilities {
@@ -47,15 +47,13 @@ namespace lucid {
 
     class engine {
     public:
-        static instance_context create_instance(/*arg*/) {
+        static std::shared_ptr<instance_context>* create_instance(/*arg*/) {
             if (!lucid::database::initialized) lucid::backend::internal_init();
 
-            instance_context new_instance;
-
-            //internal handling
-            //new_instance.
+            auto new_instance = std::make_shared<instance_context>();
             
-            return new_instance;
+            database::instances.push_back(new_instance);
+            return &new_instance;
         }
         
         static bool destroy_instance(/*arg*/) {
