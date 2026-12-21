@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <atomic>
 #include <vector>
+#include <variant>
 
 namespace lucid {
     struct vector2 { float x = 0.f, y = 0.f; };
@@ -9,8 +10,21 @@ namespace lucid {
     struct vector4 { float x = 0.f, y = 0.f, z = 0.f, w = 0.f; };
 
     struct color32 { uint8_t r = 0, g = 0, b = 0, a = 255; };
-    
+
+    struct drawrect_context { vector4 field; color32 color; float roundness = 0.f; };
+    using command_context = std::variant<drawrect_context>;
+
+    struct frame_buffer_context {
+        uint32_t* pixels = nullptr;
+        int width = 0;
+        int height = 0;
+        int stride = 0; //the number of pixels in a line
+    };
+
     struct instance_context {
+        frame_buffer_context frame_buffer;
+
+        std::vector<command_context> command_queue;
     };
 
     namespace database {
@@ -39,7 +53,8 @@ namespace lucid {
             instance_context new_instance;
 
             //internal handling
-
+            //new_instance.
+            
             return new_instance;
         }
         
