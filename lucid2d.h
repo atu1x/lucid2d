@@ -42,30 +42,30 @@ namespace lucid {
     namespace backend {
         inline bool internal_init() {
             lucid::database::initialized = true;
+
+            return true;
         }
     }
 
     class engine {
     public:
-        static std::shared_ptr<instance_context>* create_instance(/*arg*/) {
-            if (!lucid::database::initialized) lucid::backend::internal_init();
-
-            auto new_instance = std::make_shared<instance_context>();
+        static std::shared_ptr<instance_context> create_instance() {
+            if (!lucid::database::initialized) backend::internal_init();
             
-            lucid::database::instances.push_back(new_instance);
-            return &new_instance;
+            auto instance = std::make_shared<instance_context>();
+            
+            lucid::database::instances.push_back(instance);
+            return instance;
         }
-        
-        static bool destroy_instance(std::shared_ptr<instance_context>* instance) {
-            lucid::database::instances.erase(std::remove(database::instances.begin(), database::instances.end(), *instance), database::instances.end());
-        }
-        
-        static bool shutdown() {
-            for (auto& instance : lucid::database::instances) {
-                lucid::engine::destroy_instance(&instance);
-            }
 
+        static bool destroy_instance(const std::shared_ptr<instance_context>& instance) {
+            return std::erase(lucid::database::instances, instance) > 0;
+        }
+
+        static bool shutdown() {
+            lucid::database::instances.clear();
             lucid::database::initialized = false;
+            return true;
         }
     };
 }   
